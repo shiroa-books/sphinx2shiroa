@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 from pathlib import Path
 
@@ -27,6 +28,11 @@ def _copy_figures(source_dir: Path, output_dir: Path) -> None:
         src = source_dir / folder_name
         if src.is_dir():
             shutil.copytree(src, output_dir / folder_name, dirs_exist_ok=True)
+
+
+def _typst_summary_label(title: str) -> str:
+    """Escape leading `N. ` so Typst does not parse it as an ordered list inside `[...]`."""
+    return re.sub(r"^(\d+)\.\s+", r"\1\\. ", title)
 
 
 def _render_book_typ(
@@ -155,8 +161,7 @@ def convert_sphinx(
         chap_rel = f"chapters/{chap_slug}.typ"
         _write_page(output_dir / chap_rel, chap_title, chap_body, is_chapter=True)
 
-        summary_lines.append(f"= {chap_title}")
-        summary_lines.append(f'- #chapter("{chap_rel}")[{chap_title}]')
+        summary_lines.append(f'- #chapter("{chap_rel}")[{_typst_summary_label(chap_title)}]')
 
         for sec_idx, inc_path in enumerate(entry.includes, start=1):
             sec_slug = slugify(inc_path.stem)
@@ -171,7 +176,7 @@ def convert_sphinx(
             inc_body = TypstEmitter(labels, default_lang=config.highlight_language, strip_first_heading=True, source_dir=source_dir).emit_doc(inc_doc)
             sec_rel = f"chapters/{chap_slug}/{sec_slug}.typ"
             _write_page(output_dir / sec_rel, sec_title, inc_body, is_chapter=False)
-            summary_lines.append(f'- #chapter("{sec_rel}")[{sec_title}]')
+            summary_lines.append(f'  - #chapter("{sec_rel}")[{_typst_summary_label(sec_title)}]')
 
     book_typ = _render_book_typ(config, summary_lines, repository=repository)
     (output_dir / "book.typ").write_text(book_typ, encoding="utf-8")

@@ -57,8 +57,9 @@ class TestSphinx2Shiroa(unittest.TestCase):
 
             book_txt = (out_dir / "book.typ").read_text(encoding="utf-8")
             self.assertIn('title: "Sample Sphinx Book"', book_txt)
-            self.assertIn("1. Chapter One", book_txt)
-            self.assertIn("1.1. Section One", book_txt)
+            self.assertNotIn("= 1. Chapter One", book_txt)
+            self.assertIn('- #chapter("chapters/c01.typ")[1\\. Chapter One]', book_txt)
+            self.assertIn('  - #chapter("chapters/c01/s01.typ")[1.1. Section One]', book_txt)
 
             sec_txt = (out_dir / "chapters" / "c01" / "s01.typ").read_text(encoding="utf-8")
             self.assertIn('#show: book-page.with(title: "1.1. Section One")', sec_txt)
