@@ -259,11 +259,11 @@ def _escape_typst_str(s: str) -> str:
 
 
 def _inline_code(code: str) -> str:
-    """Render inline code safely using backticks (avoiding collisions with inner backticks)."""
+    """Render inline code safely using backticks (Typst requires 3+ backticks if code contains backticks)."""
     if "`" not in code:
         return f"`{code}`"
     max_run = max(len(m.group(0)) for m in re.finditer(r"`+", code))
-    fence = "`" * (max_run + 1)
+    fence = "`" * max(3, max_run + 1)
     return f"{fence} {code} {fence}"
 
 
