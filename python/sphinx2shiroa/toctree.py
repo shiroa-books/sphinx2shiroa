@@ -126,8 +126,7 @@ def collect_labels(entries: list[TocEntry]) -> dict[str, tuple[str, str]]:
         chap_typ = f"chapters/{chap_slug}.typ"
         files: list[tuple[Path, str]] = [(entry.path, chap_typ)]
         for inc in entry.includes:
-            sec_slug = slugify(inc.stem)
-            files.append((inc, f"chapters/{chap_slug}/{sec_slug}.typ"))
+            files.append((inc, chap_typ))
 
         for f, typ_rel in files:
             for line in f.read_text(encoding="utf-8").splitlines():

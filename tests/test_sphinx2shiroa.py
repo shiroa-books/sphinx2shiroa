@@ -59,10 +59,14 @@ class TestSphinx2Shiroa(unittest.TestCase):
             self.assertIn('title: "Sample Sphinx Book"', book_txt)
             self.assertNotIn("= 1. Chapter One", book_txt)
             self.assertIn('- #chapter("chapters/c01.typ")[1\\. Chapter One]', book_txt)
-            self.assertIn('  - #chapter("chapters/c01/s01.typ")[1.1. Section One]', book_txt)
+            self.assertNotIn("s01.typ", book_txt)
+
+            chap_txt = (out_dir / "chapters" / "c01.typ").read_text(encoding="utf-8")
+            self.assertIn('#include "c01/s01.typ"', chap_txt)
 
             sec_txt = (out_dir / "chapters" / "c01" / "s01.typ").read_text(encoding="utf-8")
-            self.assertIn('#show: book-page.with(title: "1.1. Section One")', sec_txt)
+            self.assertNotIn("book-page.with", sec_txt)
+            self.assertIn("= 1.1. Section One", sec_txt)
             self.assertIn('#cross-link("/chapters/c01.typ")[chap one]', sec_txt)
             self.assertIn("```lean\n#check Nat\n```", sec_txt)
 

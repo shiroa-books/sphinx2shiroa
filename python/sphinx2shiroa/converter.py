@@ -90,6 +90,19 @@ def _write_page(
     out_file.write_text(header + body.lstrip(), encoding="utf-8")
 
 
+def _write_section_include(
+    out_file: Path,
+    sec_title: str,
+    body: str,
+) -> None:
+    out_file.parent.mkdir(parents=True, exist_ok=True)
+    header = (
+        '#import "/book.typ": cross-link, lean-output, example-file, callout\n\n'
+        f"= {sec_title}\n\n"
+    )
+    out_file.write_text(header + body.lstrip(), encoding="utf-8")
+
+
 def convert_sphinx(
     source_dir: Path,
     output_dir: Path,
@@ -158,11 +171,7 @@ def convert_sphinx(
         chap_doc = rst_to_pandoc_json(chap_raw, pandoc_bin, strip_includes=True)
         chap_body = TypstEmitter(labels, default_lang=config.highlight_language, strip_first_heading=True, source_dir=source_dir).emit_doc(chap_doc)
 
-        chap_rel = f"chapters/{chap_slug}.typ"
-        _write_page(output_dir / chap_rel, chap_title, chap_body, is_chapter=True)
-
-        summary_lines.append(f'- #chapter("{chap_rel}")[{_typst_summary_label(chap_title)}]')
-
+        include_lines: list[str] = []
         for sec_idx, inc_path in enumerate(entry.includes, start=1):
             sec_slug = slugify(inc_path.stem)
             inc_raw = inc_path.read_text(encoding="utf-8")
@@ -174,9 +183,18 @@ def convert_sphinx(
 
             inc_doc = rst_to_pandoc_json(inc_raw, pandoc_bin, strip_includes=False)
             inc_body = TypstEmitter(labels, default_lang=config.highlight_language, strip_first_heading=True, source_dir=source_dir).emit_doc(inc_doc)
-            sec_rel = f"chapters/{chap_slug}/{sec_slug}.typ"
-            _write_page(output_dir / sec_rel, sec_title, inc_body, is_chapter=False)
-            summary_lines.append(f'  - #chapter("{sec_rel}")[{_typst_summary_label(sec_title)}]')
+            sec_rel = f"{chap_slug}/{sec_slug}.typ"
+            _write_section_include(output_dir / "chapters" / sec_rel, sec_title, inc_body)
+            include_lines.append(f'#include "{sec_rel}"')
+
+        full_chap_body = chap_body.rstrip()
+        if include_lines:
+            includes_block = "\n".join(include_lines) + "\n"
+            full_chap_body = f"{full_chap_body}\n\n{includes_block}" if full_chap_body else includes_block
+
+        chap_rel = f"chapters/{chap_slug}.typ"
+        _write_page(output_dir / chap_rel, chap_title, full_chap_body, is_chapter=True)
+        summary_lines.append(f'- #chapter("{chap_rel}")[{_typst_summary_label(chap_title)}]')
 
     book_typ = _render_book_typ(config, summary_lines, repository=repository)
     (output_dir / "book.typ").write_text(book_typ, encoding="utf-8")
